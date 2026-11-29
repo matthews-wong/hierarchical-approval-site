@@ -284,8 +284,9 @@ const articleSchema = {
         <pre class="guide-code"><code set:html={nestServiceCode}></code></pre>
         <p>
           <code>forRootAsync</code> is available too, for building the engine from your
-          <code>ConfigService</code>. The module also stops the escalation scheduler on application
-          teardown.
+          <code>ConfigService</code>. The module also stops the escalation scheduler in
+          <code>onModuleDestroy</code>; call <code>app.enableShutdownHooks()</code> so Nest runs
+          that hook on shutdown signals.
         </p>
 
         <h2>Going to production with PostgreSQL</h2>
