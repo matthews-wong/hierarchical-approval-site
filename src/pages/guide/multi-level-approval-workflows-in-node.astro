@@ -7,6 +7,7 @@ import outOfOfficeSource from '../../samples/guide/outofoffice.ts?raw';
 import bundleSource from '../../samples/guide/bundle.ts?raw';
 import inheritSource from '../../samples/guide/inherit.ts?raw';
 import postgresSource from '../../samples/guide/postgres.ts?raw';
+import errorsSource from '../../samples/guide/errors.ts?raw';
 
 const title = 'Multi-Level Approval Workflows in Node.js — Without BPMN';
 const description =
@@ -60,6 +61,7 @@ const [outOfOfficeCode] = steps(outOfOfficeSource);
 const [bundleCode] = steps(bundleSource);
 const [inheritCode] = steps(inheritSource);
 const [pgCode] = steps(postgresSource);
+const [errorsCode] = steps(errorsSource);
 
 const nestCode = hl(`import { Module } from '@nestjs/common';
 import { HierarchicalApprovalModule } from 'hierarchical-approval/nestjs';
@@ -289,6 +291,37 @@ const articleSchema = {
           that hook on shutdown signals.
         </p>
 
+        <h2>Handling errors</h2>
+        <p>
+          Every engine method throws on failure — it never returns a falsy result. All errors extend
+          <code>ApprovalError</code> and carry a stable <code>.code</code> string,
+          <code>toHttpStatus()</code> to map it to an HTTP status, and <code>toJSON()</code>
+          for a JSON-serializable shape (<code>{`{ code, message, name }`}</code>).
+        </p>
+        <div class="guide-errors-scroll">
+        <table class="guide-errors-table">
+          <thead>
+            <tr><th>Class</th><th>HTTP</th><th>Thrown when</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>ApprovalNotFoundError</code></td><td>404</td><td>Instance or template not found</td></tr>
+            <tr><td><code>ApprovalTemplateNotFoundError</code></td><td>404</td><td>Template missing at submit time</td></tr>
+            <tr><td><code>ApprovalForbiddenError</code></td><td>403</td><td>Self-approval, unauthorized actor, disabled override</td></tr>
+            <tr><td><code>ApprovalConflictError</code></td><td>409</td><td>Optimistic lock mismatch after all retries</td></tr>
+            <tr><td><code>ApprovalValidationError</code></td><td>422</td><td>Input or configuration fails validation</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>
+          For errors that sit outside the subclass hierarchy — such as
+          <code>SCHEDULER_SHUTDOWN</code> (thrown by <code>scheduleAt()</code> after
+          <code>shutdown()</code>, HTTP 503) and <code>CANNOT_CANCEL</code> (thrown by
+          <code>cancel()</code> on an already-completed instance, HTTP 409) — match on
+          <code>err.code</code>. The scheduler plugin exports
+          <code>SCHEDULER_SHUTDOWN_CODE</code> so you never have to copy the string.
+        </p>
+        <pre class="guide-code"><code set:html={errorsCode}></code></pre>
+
         <h2>Going to production with PostgreSQL</h2>
         <p>
           The <code>MemoryAdapter</code> is perfect for tests and demos. For production, swap in the
@@ -408,6 +441,21 @@ const articleSchema = {
     padding: 0.875rem 1.15rem;
     font-size: 0.9375rem;
   }
+
+  .guide-errors-scroll { overflow-x: auto; margin: 0 0 1.5rem; }
+  .guide-errors-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .guide-errors-table th,
+  .guide-errors-table td {
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .guide-errors-table th { color: var(--text-2); font-weight: 600; }
+  .guide-errors-table td:nth-child(2) { white-space: nowrap; }
 
   .guide-next { margin: 0 0 2rem 1.1rem; }
   .guide-next li { margin-bottom: 0.6rem; line-height: 1.6; }
