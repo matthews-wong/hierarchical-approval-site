@@ -8,6 +8,7 @@ import bundleSource from '../../samples/guide/bundle.ts?raw';
 import inheritSource from '../../samples/guide/inherit.ts?raw';
 import postgresSource from '../../samples/guide/postgres.ts?raw';
 import errorsSource from '../../samples/guide/errors.ts?raw';
+import testingSource from '../../samples/guide/testing.ts?raw';
 
 const title = 'Multi-Level Approval Workflows in Node.js — Without BPMN';
 const description =
@@ -62,6 +63,7 @@ const [bundleCode] = steps(bundleSource);
 const [inheritCode] = steps(inheritSource);
 const [pgCode] = steps(postgresSource);
 const [errorsCode] = steps(errorsSource);
+const [testingCode] = steps(testingSource);
 
 const nestCode = hl(`import { Module } from '@nestjs/common';
 import { HierarchicalApprovalModule } from 'hierarchical-approval/nestjs';
@@ -358,6 +360,21 @@ const articleSchema = {
           <code>removeLevels</code> are not persisted.
         </p>
         <pre class="guide-code"><code set:html={inheritCode}></code></pre>
+
+        <h2>Test your approval chains</h2>
+        <p>
+          <code>ApprovalTestKit.create()</code> returns <code>&#123; engine, adapter, clock &#125;</code>
+          pre-wired to a <code>MemoryAdapter</code> and a <code>ManualClock</code> starting at
+          2025-01-01, with background polling disabled so a test drives every tick itself.
+          <code>ApprovalTestKit.fullyApprove(engine, instanceId, approverMap)</code> walks every
+          open level in one call, keying approver IDs to level numbers; it throws an
+          <code>ApprovalValidationError</code> if a level has no entry in the map.
+          For time-dependent scenarios — SLA deadlines, escalation, reminders — advance
+          <code>clock.advanceDays(n)</code> then trigger one inspection pass to fire the
+          callbacks; the engine's internal scheduler reads the same clock.
+          Call <code>engine.shutdown()</code> after each test to release the engine's resources.
+        </p>
+        <pre class="guide-code"><code set:html={testingCode}></code></pre>
 
         <h2>Where to go next</h2>
         <ul class="guide-next">
