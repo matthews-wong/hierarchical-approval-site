@@ -85,12 +85,18 @@ import subpath with zero runtime dependencies:
 - `engine.resubmit(instanceId, opts)` — create a new instance linked to a rejected one
 - `engine.override(instanceId, opts)` — bypass remaining levels
 - `engine.bulkApprove(ids, opts)` — batch approve up to 200 instances
+- `engine.bulkReject(ids, opts)` — batch reject up to 200 instances
+- `engine.reassign(instanceId, opts)` — move a level from one approver to another (admin action)
+- `engine.updateData(instanceId, opts)` — update document data on a pending instance; re-evaluates conditions on levels not yet reached
 
 ## Events emitted
 
 `approval:submitted`, `approval:approved`, `approval:rejected`, `approval:level_advanced`,
-`approval:delegated`, `approval:escalated`, `approval:cancelled`, `approval:expired`,
-`approval:overridden`, `approval:resubmitted`, `approval:sla_breached`, `approval:completed`
+`approval:delegated`, `approval:reassigned`, `approval:escalated`, `approval:cancelled`,
+`approval:expired`, `approval:overridden`, `approval:resubmitted`, `approval:sla_breached`,
+`approval:completed`, `approval:data_updated`, `approval:reminder`, `approval:info_requested`,
+`approval:info_provided`, `approval:attachment_added`, `approval:attachment_removed`,
+`approval:subworkflow_started`, `approval:subworkflow_completed`, `approval:commented`
 
 ## Author
 
