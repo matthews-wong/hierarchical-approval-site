@@ -8,6 +8,7 @@ import bundleSource from '../../samples/guide/bundle.ts?raw';
 import inheritSource from '../../samples/guide/inherit.ts?raw';
 import postgresSource from '../../samples/guide/postgres.ts?raw';
 import errorsSource from '../../samples/guide/errors.ts?raw';
+import queriesSource from '../../samples/guide/queries.ts?raw';
 import testingSource from '../../samples/guide/testing.ts?raw';
 
 const title = 'Multi-Level Approval Workflows in Node.js — Without BPMN';
@@ -63,6 +64,7 @@ const [bundleCode] = steps(bundleSource);
 const [inheritCode] = steps(inheritSource);
 const [pgCode] = steps(postgresSource);
 const [errorsCode] = steps(errorsSource);
+const [queriesCode] = steps(queriesSource);
 const [testingCode] = steps(testingSource);
 
 const nestCode = hl(`import { Module } from '@nestjs/common';
@@ -292,6 +294,21 @@ const articleSchema = {
           <code>onModuleDestroy</code>; call <code>app.enableShutdownHooks()</code> so Nest runs
           that hook on shutdown signals.
         </p>
+
+        <h2>Query instances</h2>
+        <p>
+          Beyond <code>getInstance(id)</code>, the engine exposes purpose-built queries. Use
+          <code>getPendingFor(approverId)</code> to build a "my queue" inbox. Use
+          <code>queryInstances(filter, pagination)</code> to filter by status, document type,
+          submitter, template name or date range with offset pagination. For large datasets where
+          the total count is not needed and the result must stay stable across concurrent writes,
+          <code>{`queryInstancesByCursor(filter, { limit, cursor })`}</code> returns
+          <code>nextCursor</code> and <code>prevCursor</code> opaque tokens; both
+          <code>MemoryAdapter</code> and <code>PostgresAdapter</code> implement it.
+          <code>getCurrentApprovers(id)</code> returns the approver ids still expected to act —
+          useful for routing notifications without re-fetching the full instance.
+        </p>
+        <pre class="guide-code"><code set:html={queriesCode}></code></pre>
 
         <h2>Handling errors</h2>
         <p>
