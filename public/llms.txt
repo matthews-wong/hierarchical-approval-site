@@ -89,6 +89,22 @@ import subpath with zero runtime dependencies:
 - `engine.reassign(instanceId, opts)` — move a level from one approver to another (admin action)
 - `engine.updateData(instanceId, opts)` — update document data on a pending instance; re-evaluates conditions on levels not yet reached
 
+## Querying instances
+
+- `engine.getInstance(id)` — fetch one instance by id
+- `engine.getPendingFor(approverId, { limit, offset })` — paginated list of instances waiting on a specific approver; use this for a "my queue" inbox
+- `engine.queryInstances(filter, { limit, offset })` — offset-paginated list filtered by status, documentType, submittedBy, templateName, fromDate, toDate or data field values
+- `engine.queryInstancesByCursor(filter, { limit, cursor })` — cursor-paginated variant, stable across concurrent writes; both MemoryAdapter and PostgresAdapter support it; returns `nextCursor`, `prevCursor`, `hasMore`
+- `engine.getHistory(instanceId)` — full immutable audit trail: `{ action, actorId, level, timestamp, comment?, reason? }`
+- `engine.getCurrentApprovers(instanceId)` — approver ids still expected to act; `[]` when not pending
+
+## Operational utilities
+
+- `engine.canApprove(instanceId, userId)` — returns `{ eligible: boolean, reason? }` without throwing; reason is one of `not_an_approver`, `already_acted`, `self_approval`, `wrong_status`, `delegated_away`
+- `engine.getStatistics(filter?)` — aggregate dashboard counts: `total`, `byStatus`, `approvalRate`, `overdue`, `byTemplate`; also cycle-time analytics (`cycleTime` / `cycleTimeByTemplate` with count, averageMs, p50Ms, p95Ms — approved/rejected/cancelled only, expired excluded)
+- `engine.healthCheck()` — returns `{ status: 'healthy' | 'degraded' | 'unhealthy', adapter, pendingCount, overdueCount, escalationRunning, lastTickAt? }`; degraded when overdueCount > 0, unhealthy on adapter error
+- `engine.validateTemplate(config)` — synchronous, never throws; returns `{ valid: boolean, errors: { field, message }[] }`
+
 ## Events emitted
 
 `approval:submitted`, `approval:approved`, `approval:rejected`, `approval:level_advanced`,
