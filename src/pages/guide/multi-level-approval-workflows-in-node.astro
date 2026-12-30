@@ -9,6 +9,7 @@ import inheritSource from '../../samples/guide/inherit.ts?raw';
 import postgresSource from '../../samples/guide/postgres.ts?raw';
 import errorsSource from '../../samples/guide/errors.ts?raw';
 import queriesSource from '../../samples/guide/queries.ts?raw';
+import utilsSource from '../../samples/guide/utils.ts?raw';
 import testingSource from '../../samples/guide/testing.ts?raw';
 
 const title = 'Multi-Level Approval Workflows in Node.js — Without BPMN';
@@ -65,6 +66,7 @@ const [inheritCode] = steps(inheritSource);
 const [pgCode] = steps(postgresSource);
 const [errorsCode] = steps(errorsSource);
 const [queriesCode] = steps(queriesSource);
+const [utilsCode] = steps(utilsSource);
 const [testingCode] = steps(testingSource);
 
 const nestCode = hl(`import { Module } from '@nestjs/common';
@@ -309,6 +311,30 @@ const articleSchema = {
           useful for routing notifications without re-fetching the full instance.
         </p>
         <pre class="guide-code"><code set:html={queriesCode}></code></pre>
+
+        <h2>Operational utilities</h2>
+        <p>
+          <code>canApprove(instanceId, userId)</code> tells you whether a user is eligible to act
+          without throwing — it always returns a structured result with an <code>eligible</code>
+          boolean and, when false, a <code>reason</code> string. Use it to gate UI before
+          committing to the action.
+        </p>
+        <p>
+          <code>getStatistics(filter?)</code> returns aggregate counts for a dashboard: totals by
+          status, an <code>approvalRate</code>, a <code>byTemplate</code> breakdown, and
+          cycle-time analytics (<code>cycleTime</code> / <code>cycleTimeByTemplate</code>) in
+          milliseconds — mean, p50, p95, min, max over completed instances. Expired instances are
+          excluded from cycle-time because their terminal timestamp reflects a scheduler deadline,
+          not a human decision.
+        </p>
+        <p>
+          <code>healthCheck()</code> returns <code>'healthy'</code>,
+          <code>'degraded'</code> (overdue instances exist), or
+          <code>'unhealthy'</code> (adapter error), along with <code>pendingCount</code>,
+          <code>overdueCount</code>, <code>escalationRunning</code> and <code>lastTickAt</code>.
+          Wire it to a <code>/health</code> endpoint or a Kubernetes liveness probe.
+        </p>
+        <pre class="guide-code"><code set:html={utilsCode}></code></pre>
 
         <h2>Handling errors</h2>
         <p>
