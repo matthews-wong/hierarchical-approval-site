@@ -138,3 +138,51 @@ const history = await engine.getHistory(po.id);
 //   { action: 'delegated', actorId: 'finance_bob', ... },
 //   ...
 // ]
+
+// @step
+// Pull an instance that was raised by mistake.
+const draft = await engine.submit({
+  templateName: 'Purchase Order',
+  documentId: 'PO-002',
+  documentType: 'purchase_order',
+  submittedBy: 'employee_jane',
+  data: { amount: 2_000, vendor: 'Acme Corp' },
+});
+
+await engine.cancel(draft.id, {
+  cancelledBy: 'employee_jane',
+  reason: 'Raised by mistake — vendor is on the exclusion list',
+});
+
+// resubmit creates a new linked instance and starts the chain from level 1.
+// parentInstanceId links back to the rejected original.
+const refreshed = await engine.resubmit(po.id, {
+  resubmittedBy: 'employee_jane',
+  reason: 'Corrected vendor name',
+  updatedData: { amount: 3_500, vendor: 'BetterCorp' },
+});
+// refreshed.parentInstanceId === po.id
+
+// Emergency bypass — skip remaining levels and mark as approved.
+// The template must set allowOverride: true; the engine throws otherwise.
+await engine.override(refreshed.id, {
+  overriddenBy: 'cfo_carol',
+  justification: 'Vendor deadline today; approver unreachable',
+});
+
+// @step
+// Leave a note without approving or rejecting.
+await engine.addComment(po.id, {
+  actorId: 'finance_bob',
+  comment: 'Checked against Q3 budget — room exists.',
+});
+
+// Reply to that comment.
+const threadComments = await engine.getComments(po.id);
+await engine.addComment(po.id, {
+  actorId: 'manager_alice',
+  comment: 'Thanks — this helps.',
+  parentCommentId: threadComments[0]?.id,
+  mentions: ['employee_jane'],
+});
+// getComments returns a flat list; build threads from parentCommentId.

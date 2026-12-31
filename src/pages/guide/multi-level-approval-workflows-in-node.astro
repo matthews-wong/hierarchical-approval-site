@@ -11,6 +11,7 @@ import errorsSource from '../../samples/guide/errors.ts?raw';
 import queriesSource from '../../samples/guide/queries.ts?raw';
 import utilsSource from '../../samples/guide/utils.ts?raw';
 import testingSource from '../../samples/guide/testing.ts?raw';
+import resilienceSource from '../../samples/guide/resilience.ts?raw';
 
 const title = 'Multi-Level Approval Workflows in Node.js — Without BPMN';
 const description =
@@ -59,7 +60,10 @@ const [
   infoCode,
   previewCode,
   auditCode,
+  cancelCode,
+  commentCode,
 ] = steps(flowSource);
+const [authPolicyCode, rbacCode, middlewareCode] = steps(resilienceSource);
 const [outOfOfficeCode] = steps(outOfOfficeSource);
 const [bundleCode] = steps(bundleSource);
 const [inheritCode] = steps(inheritSource);
@@ -186,6 +190,19 @@ const articleSchema = {
           chain.
         </p>
 
+        <h2>Cancel, resubmit and override</h2>
+        <p>
+          Three more first-class operations cover the lifecycle edges. <code>cancel()</code> pulls
+          a pending instance before it completes — the reason is recorded and the instance moves to
+          <code>'cancelled'</code>. <code>resubmit()</code> creates a new linked instance from
+          level 1 after a rejection, preserving the original audit trail and linking the two
+          instances via <code>parentInstanceId</code>. <code>override()</code> marks the instance
+          approved, skipping every remaining level — a genuine emergency exit that requires
+          <code>allowOverride: true</code> on the template and writes a justification to the audit
+          trail.
+        </p>
+        <pre class="guide-code"><code set:html={cancelCode}></code></pre>
+
         <h2>Cover for approvers on leave</h2>
         <p>
           <code>delegate()</code> needs the absent person to act first. An
@@ -230,6 +247,17 @@ const articleSchema = {
           matching events.
         </p>
         <pre class="guide-code"><code set:html={infoCode}></code></pre>
+
+        <h2>Comment threads</h2>
+        <p>
+          <code>addComment()</code> attaches a note to an instance without changing its state —
+          useful for context a future auditor needs or for a discussion that belongs in the same
+          record as the decision. Comments can be nested: pass <code>parentCommentId</code> to
+          reply to an existing one. <code>mentions</code> names users who should be notified when
+          the comment is posted. <code>getComments()</code> returns every comment oldest-first as a
+          flat list; build threads from <code>parentCommentId</code> in your UI.
+        </p>
+        <pre class="guide-code"><code set:html={commentCode}></code></pre>
 
         <h2>Preview a chain before you submit it</h2>
         <p>
@@ -296,6 +324,39 @@ const articleSchema = {
           <code>onModuleDestroy</code>; call <code>app.enableShutdownHooks()</code> so Nest runs
           that hook on shutdown signals.
         </p>
+
+        <h2>Authorize who may act</h2>
+        <p>
+          Every engine operation passes through the optional <code>authorizationPolicy</code> you
+          inject at construction. The policy receives an <code>AuthorizationContext</code> — the
+          operation name, the actor id, the instance as it stood before the call, and the current
+          level for level-scoped operations — and returns <code>undefined</code> to allow or a
+          non-empty string to deny. The engine throws <code>ApprovalForbiddenError</code> (HTTP 403)
+          on denial.
+        </p>
+        <pre class="guide-code"><code set:html={authPolicyCode}></code></pre>
+        <p>
+          The resilience plugin's <code>RbacAuthorizationPolicy</code> covers the common case: a
+          <code>roleProvider</code> resolves the actor's roles, and each operation maps to a role
+          requirement or the <code>defaultMode</code> fallback (<code>'deny'</code> by default —
+          closed unless listed). <code>CompositeAuthorizationPolicy</code> chains multiple policies
+          with <code>'and'</code> (all must allow) or <code>'or'</code> (any must allow) semantics.
+        </p>
+        <pre class="guide-code"><code set:html={rbacCode}></code></pre>
+
+        <h2>Throttle and log operations</h2>
+        <p>
+          <code>middleware</code> is an array of <code>IOperationMiddleware</code> objects whose
+          <code>before</code>, <code>after</code> and <code>onError</code> hooks bracket every
+          engine call — in array order on the way in, reverse on the way out.
+          <code>RateLimitMiddleware</code> is a token-bucket limiter keyed by actor and operation
+          by default; it throws <code>ApprovalForbiddenError</code> on exhaustion.
+          <code>LoggingMiddleware</code> emits structured before/after/onError log lines with a
+          measured duration. Both are in <code>hierarchical-approval/plugins/resilience</code> and
+          take an injected <code>Clock</code> so they are deterministic under
+          <code>ManualClock</code> in tests.
+        </p>
+        <pre class="guide-code"><code set:html={middlewareCode}></code></pre>
 
         <h2>Query instances</h2>
         <p>
