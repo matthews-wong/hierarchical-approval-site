@@ -60,7 +60,7 @@ import subpath with zero runtime dependencies:
 
 - `hierarchical-approval/plugins/audit` — `HashChainAuditAdapter` (SHA-256 tamper-evident chain with `verify()` detecting edits, deletions, reordering, and tail truncation), `RedactingAuditAdapter` (PII redaction, originals never mutated), `CompositeAuditAdapter` (fault-isolated fan-out)
 - `hierarchical-approval/plugins/metrics` — `PrometheusMetricsAdapter` (`scrape()` exposition format), `InMemoryMetricsAdapter` (`snapshot()` with p50/p95), `CompositeMetricsAdapter`
-- `hierarchical-approval/plugins/resilience` — `RbacAuthorizationPolicy` (per-operation roles, default-deny), `CompositeAuthorizationPolicy` (AND/OR), `RateLimitMiddleware` (token bucket), `LoggingMiddleware`
+- `hierarchical-approval/plugins/resilience` — `RbacAuthorizationPolicy` (per-operation roles via `roleProvider`, `defaultMode: 'deny'`), `CompositeAuthorizationPolicy` (AND/OR semantics), `RateLimitMiddleware` (token bucket per actor+operation, throws `ApprovalForbiddenError` on exhaustion), `LoggingMiddleware` (structured before/after/onError log lines with `durationMs`)
 - `hierarchical-approval/plugins/notify` — `OutboxNotificationAdapter` (retry + exponential backoff + dead-letter, at-least-once), `TemplatedNotificationAdapter`, `CompositeNotificationAdapter`, `DigestNotificationAdapter` (one batched message per recipient; rejected, completed, sla_breached and expired events still go out at once by default)
 - `hierarchical-approval/plugins/tracing` — `TracingMiddleware` (OpenTelemetry-shaped spans per approval operation, no `@opentelemetry/api` dependency), `noopTracer` (default — costs nothing until wired)
 - `hierarchical-approval/plugins/webhook` — `WebhookNotificationAdapter` (HMAC-SHA256 signed HTTP delivery, jittered retry, Retry-After aware)
@@ -81,9 +81,9 @@ import subpath with zero runtime dependencies:
 - `engine.reject(instanceId, opts)` — reject with optional return-to-previous
 - `engine.delegate(instanceId, opts)` — delegate approval to another user
 - `engine.escalate(instanceId, opts)` — escalate to the configured escalation approver
-- `engine.cancel(instanceId, opts)` — cancel an in-flight instance
-- `engine.resubmit(instanceId, opts)` — create a new instance linked to a rejected one
-- `engine.override(instanceId, opts)` — bypass remaining levels
+- `engine.cancel(instanceId, opts)` — cancel an in-flight instance; moves it to `'cancelled'` and records `cancelledBy` and `reason`
+- `engine.resubmit(instanceId, opts)` — create a new linked instance from level 1 after a rejection; `parentInstanceId` on the new instance references the original; accepts `updatedData`
+- `engine.override(instanceId, opts)` — emergency bypass: marks the instance approved and skips remaining levels; requires `allowOverride: true` on the template; records `overriddenBy` and `justification`
 - `engine.bulkApprove(ids, opts)` — batch approve up to 200 instances
 - `engine.bulkReject(ids, opts)` — batch reject up to 200 instances
 - `engine.reassign(instanceId, opts)` — move a level from one approver to another (admin action)
