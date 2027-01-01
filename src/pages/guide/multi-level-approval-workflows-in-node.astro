@@ -12,6 +12,7 @@ import queriesSource from '../../samples/guide/queries.ts?raw';
 import utilsSource from '../../samples/guide/utils.ts?raw';
 import testingSource from '../../samples/guide/testing.ts?raw';
 import resilienceSource from '../../samples/guide/resilience.ts?raw';
+import calendarSource from '../../samples/guide/calendar.ts?raw';
 
 const title = 'Multi-Level Approval Workflows in Node.js — Without BPMN';
 const description =
@@ -72,6 +73,7 @@ const [errorsCode] = steps(errorsSource);
 const [queriesCode] = steps(queriesSource);
 const [utilsCode] = steps(utilsSource);
 const [testingCode] = steps(testingSource);
+const [calendarCode] = steps(calendarSource);
 
 const nestCode = hl(`import { Module } from '@nestjs/common';
 import { HierarchicalApprovalModule } from 'hierarchical-approval/nestjs';
@@ -277,9 +279,9 @@ const articleSchema = {
           adds an approver to the open level; nobody is removed, so escalation widens the pool
           instead of handing the work over. Delays count from when the level opened, not from the
           previous rung, and a rung takes <code>afterHours</code> instead of
-          <code>afterDays</code> if you configure a working-hours calendar. When both are set, the
-          ladder takes precedence over the single-step <code>escalation</code>, and an in-flight
-          approval keeps the ladder it was submitted under. The escalation scheduler
+          <code>afterDays</code> if you configure a working-hours calendar (see below). When both
+          are set, the ladder takes precedence over the single-step <code>escalation</code>, and an
+          in-flight approval keeps the ladder it was submitted under. The engine's built-in poller
           fires the next rung once a level is due.
         </p>
         <pre class="guide-code"><code set:html={escalationCode}></code></pre>
@@ -298,6 +300,22 @@ const articleSchema = {
           escalation, reminders need the escalation scheduler running.
         </p>
         <pre class="guide-code"><code set:html={reminderCode}></code></pre>
+
+        <h2>Business-hours deadlines</h2>
+        <p>
+          By default the engine measures <code>escalationAfterDays</code> and
+          <code>slaDeadlineDays</code> in elapsed calendar time. Pass a
+          <code>calendar</code> to the engine to count only minutes inside the working window
+          instead — so Friday at 16:00 plus four working hours lands on Monday at 12:00, not
+          Saturday at 20:00. <code>businessHoursCalendar()</code> takes
+          <code>workdayStartHour</code>, <code>workdayEndHour</code> and <code>holidays</code>;
+          <code>weekendCalendar()</code> skips whole days only, without hour granularity. Once a
+          calendar is set, use <code>escalationAfterHours</code> and <code>slaDeadlineHours</code>
+          on the template (mutually exclusive with the day variants). The engine's built-in poller
+          fires escalation and reminder callbacks automatically; call
+          <code>engine.shutdown()</code> before process exit to stop it cleanly.
+        </p>
+        <pre class="guide-code"><code set:html={calendarCode}></code></pre>
 
         <h2>The audit trail (and why locking matters)</h2>
         <p>
