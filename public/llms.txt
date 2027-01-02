@@ -79,7 +79,7 @@ import subpath with zero runtime dependencies:
 - `engine.submit(opts)` — create an approval instance for a document
 - `engine.approve(instanceId, opts)` — approve the current level
 - `engine.reject(instanceId, opts)` — reject with optional return-to-previous
-- `engine.delegate(instanceId, opts)` — delegate approval to another user
+- `engine.delegate(instanceId, opts)` — delegate approval from `fromApprover` to `toApprover`; pass `until: Date` for temporary delegation that auto-reverts when the date passes (level records `delegatedUntil`); omit `until` for a permanent handoff
 - `engine.escalate(instanceId, opts)` — escalate to the configured escalation approver
 - `engine.cancel(instanceId, opts)` — cancel an in-flight instance; moves it to `'cancelled'` and records `cancelledBy` and `reason`
 - `engine.resubmit(instanceId, opts)` — create a new linked instance from level 1 after a rejection; `parentInstanceId` on the new instance references the original; accepts `updatedData`
