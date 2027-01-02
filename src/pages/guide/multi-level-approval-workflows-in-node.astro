@@ -430,6 +430,20 @@ const articleSchema = {
           guard and audit entry applies. The operation is not atomic — partial transfers succeed
           and the result lists which levels moved and which failed.
         </p>
+        <p>
+          <code>validateTemplate(config)</code> checks a template config without persisting it —
+          synchronous, never throws, always returns <code>{'{ valid, errors }'}</code>. Use it
+          to surface field-level errors in a UI or a CLI tool before calling
+          <code>defineTemplate()</code>.
+        </p>
+        <p>
+          <code>purgeInstances(opts)</code> permanently removes finished approvals older than a
+          cut-off date, including their audit rows. Only terminal statuses are accepted —
+          passing a pending status is rejected outright. The adapter must implement the optional
+          <code>deleteInstance</code> method; both <code>MemoryAdapter</code> and
+          <code>PostgresAdapter</code> do. Pass <code>dryRun: true</code> to preview what would
+          be removed before committing.
+        </p>
         <pre class="guide-code"><code set:html={utilsCode}></code></pre>
 
         <h2>Handling errors</h2>
