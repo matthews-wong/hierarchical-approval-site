@@ -420,6 +420,16 @@ const articleSchema = {
           <code>overdueCount</code>, <code>escalationRunning</code> and <code>lastTickAt</code>.
           Wire it to a <code>/health</code> endpoint or a Kubernetes liveness probe.
         </p>
+        <p>
+          <code>getWorkload(filter?)</code> answers who is holding up approvals right now — one
+          row per approver with counts for <code>pending</code>, <code>overdue</code> and
+          <code>onHold</code> levels, sorted busiest-queue first. It reads every pending instance
+          in the tenant, so it is a reporting call rather than something to put on a hot path.
+          When someone leaves, pass their id to <code>transferApprovals()</code> to bulk-move
+          their queue to a colleague: each move goes through <code>reassign()</code> so every
+          guard and audit entry applies. The operation is not atomic — partial transfers succeed
+          and the result lists which levels moved and which failed.
+        </p>
         <pre class="guide-code"><code set:html={utilsCode}></code></pre>
 
         <h2>Handling errors</h2>
