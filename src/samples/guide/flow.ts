@@ -34,11 +34,13 @@ await engine.approve(po.id, { approverId: 'manager_alice', comment: 'Budget avai
 await engine.approve(po.id, { approverId: 'finance_bob' }); // → status: 'approved'
 
 // @step
-// Finance is on leave — hand the pending step to a colleague:
+// Temporary delegation: hand off until Monday, then auto-revert to finance_bob.
+// Omit `until` for a permanent handoff that never reverts.
 await engine.delegate(po.id, {
   fromApprover: 'finance_bob',
   toApprover: 'finance_charlie',
   reason: 'On leave until Monday',
+  until: new Date('2027-01-06'),
 });
 
 // Or reject and stop the chain (only an approver of the open level can):

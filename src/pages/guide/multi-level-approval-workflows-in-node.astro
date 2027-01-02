@@ -184,6 +184,13 @@ const articleSchema = {
         </p>
         <pre class="guide-code"><code set:html={delegateCode}></code></pre>
         <p>
+          Pass <code>until</code> to make delegation temporary: the level records
+          <code>delegatedUntil</code>, and the engine's escalation poller reverts the seat back to
+          <code>fromApprover</code> once that time passes (provided the level is still open).
+          Omit <code>until</code> for a permanent handoff that never auto-reverts. Either way the
+          delegation is recorded in the audit trail.
+        </p>
+        <p>
           By default a rejection that fails its level fails the whole instance
           (<code>returnTo: 'originator'</code>). Pass <code>returnTo: 'previous'</code> to reset
           the levels after the prior one and replay from there instead. When the rejected level is
