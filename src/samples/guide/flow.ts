@@ -188,3 +188,16 @@ await engine.addComment(po.id, {
   mentions: ['employee_jane'],
 });
 // getComments returns a flat list; build threads from parentCommentId.
+
+// @step
+// Correct an amount after submission — keeps approvals already collected.
+// Only the levels not yet reached are recomputed; levels at or before
+// currentLevel are frozen. A condition that would insert a level at or
+// before the current one throws rather than silently dropping a required step.
+const updated = await engine.updateData(po.id, {
+  updatedBy: 'employee_jane',
+  data: { amount: 3_200, vendor: 'Acme Corp' },
+  mode: 'merge',  // 'merge' patches existing keys; 'replace' swaps the whole object
+  reason: 'Corrected amount after vendor revised the quote',
+  recomputeChain: true,  // default true — re-evaluates conditions on future levels
+});
