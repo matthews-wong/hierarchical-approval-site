@@ -1,4 +1,4 @@
-import type { ApprovalStatistics, HealthResult, CanApproveResult } from 'hierarchical-approval';
+import type { ApprovalStatistics, HealthResult, CanApproveResult, ApproverWorkload, TransferResult } from 'hierarchical-approval';
 
 declare const engine: import('hierarchical-approval').ApprovalEngine;
 declare const instanceId: string;
@@ -29,3 +29,22 @@ const health: HealthResult = await engine.healthCheck();
 if (health.status !== 'healthy') {
   console.error(`Adapter: ${health.adapter}, overdue: ${health.overdueCount}`);
 }
+
+// Who is holding up approvals, sorted busiest-queue first.
+// Reads every pending instance — a reporting call, not a hot-path operation.
+const workload: ApproverWorkload[] = await engine.getWorkload({ documentType: 'invoice' });
+for (const row of workload) {
+  console.log(`${row.approverId}: ${row.pending} open (${row.overdue} overdue)`);
+}
+
+// Move one approver's queue to another — a bulk reassign with per-failure reporting.
+// dryRun: true previews what would move without writing anything.
+const result: TransferResult = await engine.transferApprovals({
+  fromApprover: 'alice',
+  toApprover: 'bob',
+  transferredBy: 'hr-admin',
+  reason: 'Alice departed',
+  dryRun: false,
+  limit: 200,
+});
+console.log(`Moved ${result.transferred.length} levels, ${result.failed.length} failed`);
