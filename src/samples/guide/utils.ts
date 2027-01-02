@@ -1,7 +1,9 @@
-import type { ApprovalStatistics, HealthResult, CanApproveResult, ApproverWorkload, TransferResult } from 'hierarchical-approval';
+import type { ApprovalStatistics, HealthResult, CanApproveResult, ApproverWorkload, TransferResult, ValidationResult, PurgeResult } from 'hierarchical-approval';
+import type { ApprovalTemplateConfig } from 'hierarchical-approval';
 
 declare const engine: import('hierarchical-approval').ApprovalEngine;
 declare const instanceId: string;
+declare const templateConfig: ApprovalTemplateConfig;
 
 // @step
 // Check eligibility without throwing — always returns a structured result.
@@ -48,3 +50,21 @@ const result: TransferResult = await engine.transferApprovals({
   limit: 200,
 });
 console.log(`Moved ${result.transferred.length} levels, ${result.failed.length} failed`);
+
+// Validate a template config without persisting it — synchronous, never throws.
+// Use it to surface field-level errors before calling defineTemplate().
+const validation: ValidationResult = engine.validateTemplate(templateConfig);
+if (!validation.valid) {
+  for (const err of validation.errors) console.error(`${err.field}: ${err.message}`);
+}
+
+// Purge finished approvals older than a retention window.
+// Only terminal statuses (approved, rejected, cancelled, expired) are accepted.
+// The adapter must implement the optional deleteInstance — MemoryAdapter does,
+// PostgresAdapter does; a custom adapter without it throws.
+const purged: PurgeResult = await engine.purgeInstances({
+  olderThan: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000), // 1 year
+  statuses: ['approved', 'rejected'],
+  dryRun: true, // preview before committing
+});
+console.log(`Would remove ${purged.purged.length} instances (dryRun=${purged.dryRun})`);
