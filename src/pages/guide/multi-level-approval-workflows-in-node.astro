@@ -63,6 +63,7 @@ const [
   auditCode,
   cancelCode,
   commentCode,
+  updateDataCode,
 ] = steps(flowSource);
 const [authPolicyCode, rbacCode, middlewareCode] = steps(resilienceSource);
 const [outOfOfficeCode] = steps(outOfOfficeSource);
@@ -211,6 +212,21 @@ const articleSchema = {
           trail.
         </p>
         <pre class="guide-code"><code set:html={cancelCode}></code></pre>
+
+        <h2>Correct a document without losing approvals</h2>
+        <p>
+          <code>cancel()</code> and <code>resubmit()</code> restart the chain from level 1 —
+          useful when the submission was wrong from the start, but expensive when level 2 has
+          already approved and a line-item amount simply needs correcting. <code>updateData()</code>
+          patches the instance's data while it is still pending, then re-evaluates every template
+          condition against the new values. Only the levels that have not been reached yet are
+          recomputed: levels before <code>currentLevel</code>, and the current level itself, are
+          frozen — an approval already given cannot be undone by editing data. A condition that
+          would insert a new level at or before the current position throws rather than quietly
+          dropping a required approval step. Pass <code>mode: 'replace'</code> to swap the whole
+          data object instead of patching individual keys.
+        </p>
+        <pre class="guide-code"><code set:html={updateDataCode}></code></pre>
 
         <h2>Cover for approvers on leave</h2>
         <p>
